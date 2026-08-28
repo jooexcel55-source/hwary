@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -23,9 +22,17 @@
   --ring:rgba(109,63,174,.16);
   --nav-h:52px;--tab-h:56px;--sub-h:44px;
 }
+body.dark{
+  --bg:#161221; --surface:#201a30; --surface2:#251f38;
+  --primary:#8a5fd1; --primary-lt:#a481e0; --primary-dk:#6d3fae;
+  --gold:#e3ab3d; --gold-lt:#f3c669; --gold-dk:#a8781a;
+  --ink:#efe9fb; --muted:#a79bc4; --border:#342a4d;
+  --danger:#e3696b; --danger-dk:#d6484a; --success:#43c47f; --success-dk:#2f9d5c;
+  --ring:rgba(138,95,209,.22);
+}
 *{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
-body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;transition:background .25s ease,color .25s ease;}
 body.no-scroll{overflow:hidden;height:100vh;position:fixed;width:100%;}
 img{max-width:100%;}
 body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
@@ -66,7 +73,7 @@ header{background:linear-gradient(160deg,var(--primary-lt),var(--primary) 55%,va
 .subpage.active{display:block;animation:fi .25s ease;}
 @keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
-.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 3px 14px rgba(61,34,102,.06);transition:box-shadow .2s ease;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 3px 14px rgba(61,34,102,.06);transition:box-shadow .2s ease,background .25s ease,border-color .25s ease;}
 .stitle{font-size:14px;font-weight:900;color:var(--primary-dk);margin-bottom:11px;display:flex;align-items:center;gap:7px;}
 .mc-btn{background:linear-gradient(150deg,var(--primary-lt),var(--primary-dk));border:none;color:#fff;font-family:'Cairo',sans-serif;font-weight:700;font-size:14px;padding:12px 16px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 5px 16px rgba(61,34,102,.32);transition:transform .15s ease,box-shadow .15s ease,filter .15s ease;position:relative;overflow:hidden;}
 .mc-btn:hover{filter:brightness(1.08);transform:translateY(-1.5px);box-shadow:0 8px 20px rgba(61,34,102,.38);}
@@ -117,6 +124,7 @@ select.mc-input{-webkit-appearance:none;appearance:none;background-image:url("da
 .excel-table td{padding:7px 10px;border:1px solid var(--border);text-align:center;}
 .excel-table tr:nth-child(even) td{background:var(--surface2);}
 .excel-table tr:hover td{background:#f0e7fb;}
+body.dark .excel-table tr:hover td{background:#2c2340;}
 
 /* ===== متصفح الكروت (تكويد/فواتير) ===== */
 .browser-search{position:relative;margin-bottom:10px;}
@@ -135,6 +143,7 @@ select.mc-input{-webkit-appearance:none;appearance:none;background-image:url("da
 .list-row .lr-prices{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap;}
 .list-row .lr-sell{font-size:13px;font-weight:900;color:var(--primary-dk);}
 .list-row .lr-buy{font-size:10.5px;color:var(--muted);}
+.rank-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--gold-lt),var(--gold-dk));color:#3a2a05;font-size:11px;font-weight:900;margin-inline-end:6px;}
 .browser-stage{position:relative;overflow:hidden;min-height:120px;}
 .bcard{background:var(--surface);border:1.5px solid var(--border);border-radius:17px;padding:17px;box-shadow:0 6px 20px rgba(61,34,102,.08);position:relative;overflow:hidden;}
 .bcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--primary-lt));}
@@ -221,7 +230,10 @@ select.mc-input{-webkit-appearance:none;appearance:none;background-image:url("da
 
 <header>
   <div class="logo"><div class="mark">🏠</div>رزق البنات</div>
-  <div class="hright"><button class="icbtn" id="notifBtn">HwArY<span class="ndot" id="ndot"></span></button></div>
+  <div class="hright">
+    <button class="icbtn" id="darkBtn" title="الوضع الليلي">🌙</button>
+    <button class="icbtn" id="notifBtn">HwArY<span class="ndot" id="ndot"></span></button>
+  </div>
 </header>
 
 <nav class="tnav">
@@ -505,11 +517,14 @@ select.mc-input{-webkit-appearance:none;appearance:none;background-image:url("da
     </div>
   </div>
 
-  <!-- ===== كشف حساب (استعلام بين تاريخين) ===== -->
+  <!-- ===== كشف حساب (استعلام بين تاريخين) + تقارير الأصناف ===== -->
   <div id="pg_reports" class="page">
     <div class="subnav">
-      <button class="subtab active" data-sub="custStmt">👥 كشف حساب عميل</button>
-      <button class="subtab" data-sub="suppStmt">🚚 كشف حساب مورد</button>
+      <button class="subtab active" data-sub="custStmt">👥 كشف عميل</button>
+      <button class="subtab" data-sub="suppStmt">🚚 كشف مورد</button>
+      <button class="subtab" data-sub="topSell">📈 الأكثر مبيعاً</button>
+      <button class="subtab" data-sub="lowSell">📉 الأقل مبيعاً</button>
+      <button class="subtab" data-sub="lowStock">⚠️ نواقص المخزون</button>
     </div>
 
     <div id="sub_custStmt" class="subpage active">
@@ -557,6 +572,36 @@ select.mc-input{-webkit-appearance:none;appearance:none;background-image:url("da
       </div>
       <div id="suppStmtResult"></div>
     </div>
+
+    <!-- الأكثر مبيعاً -->
+    <div id="sub_topSell" class="subpage">
+      <div class="card">
+        <div class="stitle">📈 الأصناف الأكثر مبيعاً (بالكمية)</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:2px;">بيتحسب من إجمالي الكميات المباعة في كل فواتير البيع</div>
+      </div>
+      <div class="listbox" id="topSellList"><div class="empty-state"><div class="ei">📈</div><p>لا توجد بيانات مبيعات بعد</p></div></div>
+    </div>
+
+    <!-- الأقل مبيعاً -->
+    <div id="sub_lowSell" class="subpage">
+      <div class="card">
+        <div class="stitle">📉 الأصناف الأقل مبيعاً (بالكمية)</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:2px;">شامل الأصناف اللي مبيعتش خالص</div>
+      </div>
+      <div class="listbox" id="lowSellList"><div class="empty-state"><div class="ei">📉</div><p>لا توجد بيانات مبيعات بعد</p></div></div>
+    </div>
+
+    <!-- نواقص المخزون -->
+    <div id="sub_lowStock" class="subpage">
+      <div class="card">
+        <div class="stitle">⚠️ الأصناف الأقل في المخزون (نواقص)</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:6px;">
+          <div style="font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap;">حد التنبيه:</div>
+          <input class="mc-input" style="margin-bottom:0;" type="number" id="lowStockThreshold" value="5" min="0">
+        </div>
+      </div>
+      <div class="listbox" id="lowStockList"><div class="empty-state"><div class="ei">⚠️</div><p>لا توجد بيانات أصناف بعد</p></div></div>
+    </div>
   </div>
 
   <!-- ===== بحث الأصناف ===== -->
@@ -576,6 +621,10 @@ select.mc-input{-webkit-appearance:none;appearance:none;background-image:url("da
     <div class="card" id="companyInfoCard" style="display:none;">
       <div class="stitle">🏢 بيانات المنشأة</div>
       <div id="companyInfoBody"></div>
+    </div>
+    <div class="card">
+      <div class="stitle">🌙 مظهر التطبيق</div>
+      <button class="mc-btn outline" style="width:100%;" id="darkBtnAcc">تبديل الوضع الليلي / النهاري</button>
     </div>
     <div class="card">
       <div class="stitle">📥 تحديث البيانات</div>
@@ -651,11 +700,30 @@ function inRange(dateVal,fromStr,toStr){
   return true;
 }
 
+/* ===== الوضع الليلي (Dark mode) ===== */
+function applyDarkPref(){
+  const pref=localStorage.getItem('rb_dark');
+  const isDark=pref==='1';
+  document.body.classList.toggle('dark',isDark);
+  const label=isDark?'☀️':'🌙';
+  const b1=$('darkBtn');if(b1)b1.textContent=label;
+}
+function toggleDark(){
+  const isDark=document.body.classList.toggle('dark');
+  localStorage.setItem('rb_dark',isDark?'1':'0');
+  const label=isDark?'☀️':'🌙';
+  const b1=$('darkBtn');if(b1)b1.textContent=label;
+  toast(isDark?'🌙 اتفعّل الوضع الليلي':'☀️ اتفعّل الوضع النهاري');
+}
+$('darkBtn').addEventListener('click',toggleDark);
+$('darkBtnAcc')?.addEventListener('click',toggleDark);
+applyDarkPref();
+
 let uid='',uname='';
 window.RB={};
 
-/* ===== كاش بيانات محلي لاستخدامه في كشوف الحساب ===== */
-let customersCache={},suppliersCache={},salesCache={},purchasesCache={},collectionsCache={},paymentsCache={};
+/* ===== كاش بيانات محلي لاستخدامه في كشوف الحساب والتقارير ===== */
+let customersCache={},suppliersCache={},salesCache={},purchasesCache={},collectionsCache={},paymentsCache={},itemsCacheGlobal={};
 
 /* ===== تنقل الصفحات الرئيسية ===== */
 function goPage(pg){
@@ -674,6 +742,8 @@ document.querySelectorAll('.subnav').forEach(nav=>{
     const parentPage=nav.closest('.page');
     parentPage.querySelectorAll('.subtab').forEach(b=>b.classList.toggle('active',b===btn));
     parentPage.querySelectorAll('.subpage').forEach(sp=>sp.classList.toggle('active',sp.id==='sub_'+btn.dataset.sub));
+    if(btn.dataset.sub==='topSell'||btn.dataset.sub==='lowSell')renderSalesRanking();
+    if(btn.dataset.sub==='lowStock')renderLowStock();
   });
 });
 
@@ -875,6 +945,7 @@ makeBrowser({
   prefix:'item',dataRef:'rb_items',
   matchFn:(c,q)=>(c.name||'').toLowerCase().includes(q)||String(c.code||'').includes(q)||(c.category||'').toLowerCase().includes(q)||(c.itemNo||'').toLowerCase().includes(q),
   sortFn:(a,b)=>(a.code||0)-(b.code||0),
+  onData:(obj)=>{itemsCacheGlobal=obj;renderLowStock();},
   columns:[
     {label:'كود',key:'code'},{label:'رقم الصنف',key:'itemNo'},{label:'الاسم',key:'name'},
     {label:'التصنيف',key:'category'},{label:'الوحدة',key:'unit'},{label:'الكمية',fmt:c=>fmtMoney(c.qty)},
@@ -949,7 +1020,7 @@ makeBrowser({
   prefix:'sale',dataRef:'rb_sales_invoices',
   matchFn:(inv,q)=>String(inv.invoiceNo||'').includes(q)||(inv.customerName||'').toLowerCase().includes(q),
   sortFn:(a,b)=>(a.invoiceNo||0)-(b.invoiceNo||0),
-  onData:(obj)=>{salesCache=obj;},
+  onData:(obj)=>{salesCache=obj;renderSalesRanking();},
   columns:[
     {label:'رقم الفاتورة',key:'invoiceNo'},{label:'التاريخ',fmt:i=>fmtDate(i.date)},
     {label:'العميل',key:'customerName'},{label:'النوع',key:'type'},
@@ -1227,7 +1298,7 @@ function buildSupplierStatement(){
   Object.values(purchasesCache||{}).forEach(inv=>{
     if(String(inv.supplierCode)!==String(code))return;
     if(!inRange(inv.date,from,to))return;
-    const subtotal=(inv.items||[]).reduce((s,it)=>s+(parseFloat(it.value)||0),0);
+    const subtotal=(inv.items||[]).reduce((sum,it)=>sum+(parseFloat(it.value)||0),0);
     const discount=parseFloat(inv.discount)||0;
     const taxPercent=parseFloat(inv.taxPercent)||0;
     const paid=parseFloat(inv.paid)||0;
@@ -1249,6 +1320,81 @@ function buildSupplierStatement(){
     </div>`;
 }
 $('suppStmtBtn').addEventListener('click',buildSupplierStatement);
+
+/* ===== تقارير الأصناف: الأكثر مبيعاً / الأقل مبيعاً ===== */
+function renderSalesRanking(){
+  const topBox=$('topSellList'),lowBox=$('lowSellList');
+  if(!topBox||!lowBox)return;
+  const items=itemsCacheGlobal||{};
+  const soldMap={}; // itemCode -> {qty, revenue, name}
+  Object.keys(items).forEach(code=>{
+    soldMap[code]={code,name:items[code].name,unit:items[code].unit,qty:0,revenue:0};
+  });
+  Object.values(salesCache||{}).forEach(inv=>{
+    (inv.items||[]).forEach(it=>{
+      const code=it.itemCode;
+      if(!soldMap[code])soldMap[code]={code,name:it.itemName,unit:'',qty:0,revenue:0};
+      soldMap[code].qty+=parseFloat(it.qty)||0;
+      soldMap[code].revenue+=parseFloat(it.value)||0;
+    });
+  });
+  const arr=Object.values(soldMap);
+  if(!arr.length){
+    topBox.innerHTML='<div class="empty-state"><div class="ei">📈</div><p>لا توجد بيانات بعد — حدّث البيانات من صفحة "حسابي"</p></div>';
+    lowBox.innerHTML='<div class="empty-state"><div class="ei">📉</div><p>لا توجد بيانات بعد — حدّث البيانات من صفحة "حسابي"</p></div>';
+    return;
+  }
+  const top=arr.slice().sort((a,b)=>b.qty-a.qty).slice(0,20);
+  const low=arr.slice().sort((a,b)=>a.qty-b.qty).slice(0,20);
+
+  function rowHtml(item,rank){
+    return `<div class="list-row">
+      <div class="lr-info">
+        <div class="lr-name"><span class="rank-badge">${rank}</span>📦 ${safeA(item.name)||'صنف '+safeA(item.code)}</div>
+        <div class="lr-code">كود ${safeA(item.code)} • إيراد ${fmtMoney(item.revenue)} جنيه</div>
+      </div>
+      <div class="lr-prices">
+        <span class="lr-sell">${fmtMoney(item.qty)} ${safeA(item.unit)||'قطعة'}</span>
+        <span class="lr-buy">مباعة</span>
+      </div>
+    </div>`;
+  }
+  topBox.innerHTML=top.map((it,i)=>rowHtml(it,i+1)).join('');
+  lowBox.innerHTML=low.map((it,i)=>rowHtml(it,i+1)).join('');
+}
+
+/* ===== تقرير نواقص المخزون ===== */
+function renderLowStock(){
+  const box=$('lowStockList');
+  if(!box)return;
+  const threshold=parseFloat($('lowStockThreshold').value);
+  const th=isNaN(threshold)?5:threshold;
+  const items=Object.values(itemsCacheGlobal||{});
+  if(!items.length){
+    box.innerHTML='<div class="empty-state"><div class="ei">⚠️</div><p>لا توجد بيانات أصناف بعد — حدّث البيانات من صفحة "حسابي"</p></div>';
+    return;
+  }
+  const low=items.filter(it=>(parseFloat(it.qty)||0)<=th).sort((a,b)=>(parseFloat(a.qty)||0)-(parseFloat(b.qty)||0));
+  if(!low.length){
+    box.innerHTML='<div class="empty-state"><div class="ei">✅</div><p>مفيش أصناف تحت حد التنبيه دلوقتي</p></div>';
+    return;
+  }
+  box.innerHTML=low.map(it=>{
+    const qty=parseFloat(it.qty)||0;
+    const color=qty<=0?'var(--danger)':'var(--gold-dk)';
+    return `<div class="list-row">
+      <div class="lr-info">
+        <div class="lr-name">📦 ${safeA(it.name)}</div>
+        <div class="lr-code">كود ${safeA(it.code)}${it.category?' • '+safeA(it.category):''}</div>
+      </div>
+      <div class="lr-prices">
+        <span class="lr-sell" style="color:${color};">${fmtMoney(qty)} ${safeA(it.unit)||''}</span>
+        <span class="lr-buy">${qty<=0?'نافد':'ناقص'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+$('lowStockThreshold').addEventListener('input',renderLowStock);
 
 /* ===================== الاستيراد من ملف الإكسل ===================== */
 function pick(row,...keys){for(const k of keys){if(row[k]!==undefined&&row[k]!=='')return row[k];}return '';}
