@@ -212,6 +212,14 @@ body.dark .excel-table tr:hover td{background:#2c2340;}
 .line-totals{background:var(--surface2);border:1.5px dashed var(--primary-lt);border-radius:12px;padding:10px 12px;margin:8px 0 12px;font-size:12.5px;font-weight:700;}
 .line-totals div{display:flex;justify-content:space-between;padding:2px 0;}
 
+/* ===== قايمة اختيار بالبحث ===== */
+.pk{position:relative;}
+.pk-list{display:none;position:absolute;top:calc(100% - 7px);left:0;right:0;background:var(--surface);border:1.5px solid var(--primary-lt);border-radius:12px;max-height:220px;overflow-y:auto;z-index:70;box-shadow:0 10px 24px rgba(61,34,102,.22);}
+.pk-item{padding:10px 13px;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--border);}
+.pk-item:last-child{border-bottom:none;}
+.pk-item:hover,.pk-item:active{background:var(--surface2);color:var(--primary-dk);}
+.pk-empty{padding:12px;font-size:12px;color:var(--muted);text-align:center;}
+
 .toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--ink),#382f47);color:#fff;padding:11px 20px;border-radius:12px;font-size:12px;font-weight:700;z-index:4000;display:none;white-space:nowrap;max-width:92vw;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.35);border-inline-start:3px solid var(--gold);}
 .toast.show{display:block;animation:ta 2.8s ease forwards;}
 @keyframes ta{0%{opacity:0;transform:translateX(-50%) translateY(-8px)}15%{opacity:1;transform:translateX(-50%) translateY(0)}75%{opacity:1}100%{opacity:0}}
@@ -916,7 +924,10 @@ function fieldHtml(f,val,editing){
   const dis=(f.key&&editing)?' disabled':'';
   let inp='';
   if(f.type==='select'){
-    inp=`<select class="mc-input" id="${id}"${dis}>${f.opts().map(o=>`<option value="${safeA(o.v)}"${String(o.v)===String(val==null?'':val)?' selected':''}>${safeA(o.l)}</option>`).join('')}</select>`;
+    const opts=f.opts(),sv=String(val==null?'':val);
+    const cur=opts.find(o=>o.v!==''&&o.v===sv);
+    const ph=(opts.find(o=>o.v==='')||{}).l||'اختار';
+    inp=`<div class="pk" data-field="${f.k}"><input class="mc-input pk-input" id="pi_${f.k}" placeholder="🔍 ${safeA(ph)} (اكتب للبحث)" value="${safeA(cur?cur.l:'')}" autocomplete="off"><input type="hidden" id="${id}" value="${safeA(cur?cur.v:'')}"><div class="pk-list"></div></div>`;
   }else if(f.type==='combo'){
     inp=`<input class="mc-input" id="${id}" list="dl_${f.k}" value="${safeA(val)}" autocomplete="off"><datalist id="dl_${f.k}">${f.opts().map(o=>`<option value="${safeA(o.v)}">`).join('')}</datalist>`;
   }else if(f.type==='textarea'){
@@ -944,7 +955,7 @@ function renderLines(){
   const items=Object.values(itemsCacheGlobal||{}).sort((a,b)=>(a.code||0)-(b.code||0));
   const opts=sel=>'<option value="">— اختر الصنف —</option>'+items.map(it=>`<option value="${safeA(it.code)}"${String(it.code)===String(sel)?' selected':''}>${safeA(it.code)} - ${safeA(it.name)}</option>`).join('');
   $('linesBox').innerHTML=L.map((ln,i)=>`<div class="line-row" data-i="${i}">
-    <select class="mc-input ln-item">${opts(ln.itemCode)}</select>
+    <div class="pk" data-line="${i}"><input class="mc-input pk-input" placeholder="🔍 ابحث عن الصنف بالاسم أو الكود..." value="${safeA(ln.itemCode!==''&&itemsCacheGlobal[ln.itemCode]?ln.itemCode+' - '+itemsCacheGlobal[ln.itemCode].name:'')}" autocomplete="off"><div class="pk-list"></div></div>
     <div class="ln-grid">
       ${mode!=='transfer'?`<input type="number" step="any" inputmode="decimal" class="mc-input ln-price" placeholder="السعر" value="${safeA(ln.price)}">`:''}
       <input type="number" step="any" inputmode="decimal" class="mc-input ln-qty" placeholder="الكمية" value="${safeA(ln.qty)}">
@@ -964,6 +975,12 @@ $('formBody').addEventListener('change',e=>{
 $('formBody').addEventListener('input',e=>{
   if(!formCtx)return;
   const t=e.target;
+  if(t.classList.contains('pk-input')){
+    const w=t.closest('.pk');
+    if(w.dataset.line!==undefined)formCtx.lines[+w.dataset.line].itemCode='';
+    else{const h=$('ff_'+w.dataset.field);if(h)h.value='';}
+    pkRender(w,t.value);return;
+  }
   if(t.classList.contains('ln-price')||t.classList.contains('ln-qty')){
     const row=t.closest('.line-row'),i=+row.dataset.i,ln=formCtx.lines[i];
     if(t.classList.contains('ln-price'))ln.price=t.value;else ln.qty=t.value;
@@ -974,9 +991,48 @@ $('formBody').addEventListener('input',e=>{
 });
 $('formBody').addEventListener('click',e=>{
   if(!formCtx)return;
+  const pki=e.target.closest('.pk-item');
+  if(pki){
+    const w=pki.closest('.pk');
+    if(w.dataset.line!==undefined){
+      const ln=formCtx.lines[+w.dataset.line];ln.itemCode=pki.dataset.v;
+      const it=itemsCacheGlobal[ln.itemCode];
+      if(it&&formCtx.cfg.form.lines.mode!=='transfer')ln.price=parseFloat(formCtx.cfg.form.lines.mode==='sale'?it.sellPrice:it.buyPrice)||0;
+      renderLines();
+    }else{
+      $('ff_'+w.dataset.field).value=pki.dataset.v;
+      w.querySelector('.pk-input').value=pki.dataset.l;
+      w.querySelector('.pk-list').style.display='none';
+    }
+    return;
+  }
   const del=e.target.closest('.ln-del');
   if(del){const i=+del.closest('.line-row').dataset.i;formCtx.lines.splice(i,1);renderLines();return;}
-  if(e.target.closest('#addLineBtn')){formCtx.lines.push({itemCode:'',price:0,qty:1});renderLines();}
+  if(e.target.closest('#addLineBtn')){formCtx.lines.push({itemCode:'',price:0,qty:1});renderLines();const ins=$('linesBox').querySelectorAll('.pk-input');if(ins.length)ins[ins.length-1].focus();}
+});
+
+function pkItems(w){
+  if(w.dataset.line!==undefined){
+    return Object.values(itemsCacheGlobal||{}).sort((a,b)=>(a.code||0)-(b.code||0)).map(it=>({v:String(it.code),l:it.code+' - '+it.name,s:(it.name||'')+' '+it.code+' '+(it.itemNo||'')+' '+(it.category||'')}));
+  }
+  const f=formCtx.cfg.form.fields.find(x=>x.k===w.dataset.field);
+  return f.opts().filter(o=>o.v!=='').map(o=>({v:o.v,l:o.l,s:o.l}));
+}
+function pkRender(w,q){
+  const list=w.querySelector('.pk-list');
+  q=(q||'').trim().toLowerCase();
+  const all=pkItems(w);
+  const res=(q?all.filter(o=>o.s.toLowerCase().includes(q)):all).slice(0,50);
+  list.innerHTML=res.length?res.map(o=>`<div class="pk-item" data-v="${safeA(o.v)}" data-l="${safeA(o.l)}">${safeA(o.l)}</div>`).join(''):'<div class="pk-empty">لا توجد نتائج</div>';
+  list.style.display='block';
+}
+$('formBody').addEventListener('focusin',e=>{
+  if(!formCtx||!e.target.classList.contains('pk-input'))return;
+  pkRender(e.target.closest('.pk'),'');
+  try{e.target.select();}catch(_){}
+});
+document.addEventListener('click',e=>{
+  document.querySelectorAll('.pk-list').forEach(l=>{if(!l.parentNode.contains(e.target))l.style.display='none';});
 });
 
 function openForm(api,cfg,item){
@@ -1032,6 +1088,7 @@ $('formSave').addEventListener('click',async()=>{
     const el=$('ff_'+f.k);if(!el)continue;
     let v=el.value;
     if(f.type==='number')v=(v===''?0:(parseFloat(v)||0));else v=v.trim();
+    if(f.type==='select'){const pi=$('pi_'+f.k);if(pi&&pi.value.trim()&&!v){formError('اختار "'+f.label+'" من القايمة اللي بتظهر');return;}}
     if(f.req&&(v===''||v===null)){formError('الحقل "'+f.label+'" مطلوب');return;}
     obj[f.k]=v;
   }
@@ -1045,6 +1102,7 @@ $('formSave').addEventListener('click',async()=>{
   // بنود الأصناف
   let lineItems=null;
   if(F.lines){
+    for(const w of $('formBody').querySelectorAll('.pk[data-line]')){const i=+w.dataset.line;if(w.querySelector('.pk-input').value.trim()&&!formCtx.lines[i].itemCode){formError('اختار الصنف من القايمة اللي بتظهر');return;}}
     const used=formCtx.lines.filter(l=>l.itemCode!==''&&(parseFloat(l.qty)||0)!==0);
     if(!used.length){formError('ضيف صنف واحد على الأقل بكمية صحيحة');return;}
     lineItems=used.map(l=>F.lines.toItem(l,itemsCacheGlobal[l.itemCode]||{}));
