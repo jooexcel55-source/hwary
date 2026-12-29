@@ -66,7 +66,7 @@ header{background:linear-gradient(160deg,var(--primary-lt),var(--primary) 55%,va
 .subtab:hover{border-color:var(--primary-lt);color:var(--primary-dk);}
 .subtab.active{border-color:transparent;background:linear-gradient(135deg,var(--primary-lt),var(--primary-dk));color:#fff;box-shadow:0 5px 14px rgba(61,34,102,.28);}
 
-.wrap{padding-top:calc(var(--nav-h) + var(--tab-h) + 12px);padding-bottom:24px;padding-inline:12px;position:relative;z-index:1;}
+.wrap{padding-top:calc(var(--nav-h) + var(--tab-h) + 12px);padding-bottom:70px;padding-inline:12px;position:relative;z-index:1;}
 .page{display:none!important;animation:fi .3s cubic-bezier(.22,1,.36,1);}
 .page.active{display:block!important;}
 .subpage{display:none;}
@@ -225,10 +225,29 @@ body.dark .excel-table tr:hover td{background:#2c2340;}
 @keyframes ta{0%{opacity:0;transform:translateX(-50%) translateY(-8px)}15%{opacity:1;transform:translateX(-50%) translateY(0)}75%{opacity:1}100%{opacity:0}}
 ::-webkit-scrollbar{width:6px;height:6px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}::-webkit-scrollbar-thumb:hover{background:var(--primary-lt);}
 * { -webkit-tap-highlight-color: transparent; }
+/* ===== الشتاء ❄️ ===== */
+body.winter{--bg:#eaf2fb;--surface:#ffffff;--surface2:#f4f9ff;--primary:#2f6aa8;--primary-lt:#5b9bd5;--primary-dk:#173a63;--border:#d5e4f5;--ink:#172638;--muted:#6f84a0;--ring:rgba(47,106,168,.18);}
+body.winter.dark{--bg:#0b1422;--surface:#132136;--surface2:#182941;--primary:#4a87c7;--primary-lt:#7fb2e6;--primary-dk:#9cc8f2;--border:#27405f;--ink:#e8f2ff;--muted:#9bb2cf;}
+body.winter header{background:linear-gradient(160deg,#4f8fcb,#245788 55%,#132f52);border-bottom:2px solid rgba(255,255,255,.7);}
+body.winter header::after{content:'';position:absolute;left:0;right:0;top:100%;height:11px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='11'%3E%3Cpath d='M0 0H90V2L84 3 81 10 78 3 66 2 62 7 58 2 44 3 40 11 36 3 24 2 20 6 16 2 8 3 5 9 2 2 0 2Z' fill='%23dff1ff'/%3E%3C/svg%3E") repeat-x;}
+body.winter .hero,body.winter.dark .hero{background:linear-gradient(135deg,#5b9bd5,#2c6299 55%,#132f52);}
+body.winter .hero::after{content:'❄';font-size:30px;color:#fff;animation:spin 14s linear infinite;}
+body.winter .subtab.active,body.winter .vt-btn.active,body.winter .mc-btn:not(.gold):not(.danger):not(.outline),body.winter .bcode-badge{background:linear-gradient(135deg,#4f8fcb,#1d4a78);color:#fff;}
+body.winter .card,body.winter .quick-btn,body.winter .bcard{box-shadow:inset 0 3px 0 rgba(190,225,255,.85),0 5px 18px rgba(23,58,99,.09);}
+body.winter .excel-table tr:hover td{background:#deedfc;}
+body.winter.dark .excel-table tr:hover td{background:#213a5a;}
+@keyframes spin{to{transform:rotate(360deg)}}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2500;display:none;}
+body.winter #snow{display:block;}
+#syncPill{position:fixed;bottom:12px;left:12px;z-index:2600;border:none;border-radius:30px;padding:8px 14px;font:700 12px 'Cairo',sans-serif;color:#fff;background:#2f9d5c;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;}
+#syncPill.off{background:#64748b;}#syncPill.wait{background:#b7791f;}#syncPill.err{background:#c53a3c;}
+@media (prefers-reduced-motion:reduce){#snow{display:none!important}body.winter .hero::after{animation:none}}
 </style>
 
 </head>
-<body>
+<body class="winter">
+<canvas id="snow" aria-hidden="true"></canvas>
+<button type="button" id="syncPill">⏳ بيتصل...</button>
 
 <div class="setup-screen" id="setupScreen">
   <div class="setup-box">
@@ -260,6 +279,7 @@ body.dark .excel-table tr:hover td{background:#2c2340;}
 <header>
   <div class="logo"><div class="mark">🏠</div>رزق البنات</div>
   <div class="hright">
+    <button class="icbtn" id="winterBtn" title="تأثيرات الشتا">❄️</button>
     <button class="icbtn" id="darkBtn" title="الوضع الليلي">🌙</button>
     <button class="icbtn" id="notifBtn">HwArY<span class="ndot" id="ndot"></span></button>
   </div>
@@ -693,13 +713,63 @@ body.dark .excel-table tr:hover td{background:#2c2340;}
 
 <div class="toast" id="toast"></div>
 
+<script>
+/* ===== تلج خفيف ❄️ ===== */
+(function(){
+  const c=document.getElementById('snow'),x=c.getContext('2d');let flakes=[],raf=0;
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  function size(){c.width=innerWidth;c.height=innerHeight;
+    flakes=Array.from({length:Math.min(70,Math.round(innerWidth/9))},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1+Math.random()*2.4,v:.3+Math.random()*.8,p:Math.random()*6.28}));}
+  function draw(){
+    x.clearRect(0,0,c.width,c.height);
+    x.fillStyle=document.body.classList.contains('dark')?'rgba(255,255,255,.7)':'rgba(120,170,220,.55)';
+    for(const f of flakes){f.y+=f.v;f.p+=.012;f.x+=Math.sin(f.p)*.35;if(f.y>c.height){f.y=-5;f.x=Math.random()*c.width;}x.beginPath();x.arc(f.x,f.y,f.r,0,6.29);x.fill();}
+    raf=requestAnimationFrame(draw);
+  }
+  function apply(on){document.body.classList.toggle('winter',on);cancelAnimationFrame(raf);if(on&&!document.hidden&&!still.matches)draw();}
+  const isOn=()=>localStorage.getItem('rb_winter')!=='0';
+  size();apply(isOn());
+  addEventListener('resize',size);
+  document.addEventListener('visibilitychange',()=>apply(isOn()));
+  document.getElementById('winterBtn').addEventListener('click',()=>{localStorage.setItem('rb_winter',isOn()?'0':'1');apply(isOn());});
+})();
+</script>
+
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-import{getDatabase,ref,push,set,onValue,get,remove,runTransaction}from"https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
+import*as fb from"https://www.gstatic.com/firebasejs/11.1.0/firebase-database.js";
+import{createStore}from"./offline.js";
 
 const app=initializeApp({apiKey:"AIzaSyDgi3--q8nDGfps5MV4AmC8B4PYPMfAPZo",authDomain:"yousef-a3438.firebaseapp.com",projectId:"yousef-a3438",storageBucket:"yousef-a3438.firebasestorage.app",messagingSenderId:"645915709487",appId:"1:645915709487:web:588dae85e94d33daa636da"});
-const db=getDatabase(app);
+const db=fb.getDatabase(app);
 const $=id=>document.getElementById(id);
+
+/* ===== المزامنة ===== */
+const NAMES={rb_customers:'العميل',rb_suppliers:'المورد',rb_items:'الصنف',rb_warehouses:'المخزن',rb_sales_invoices:'فاتورة البيع',rb_purchase_invoices:'فاتورة الشراء',rb_transfer_vouchers:'إذن التحويل',rb_cash_receipts:'إذن الاستلام',rb_cash_payments:'إذن الصرف',rb_installment_collections:'إذن التحصيل',rb_installment_payments:'إذن السداد'};
+let syncState={online:false,pending:0},hadPending=false;
+const notices=()=>{try{return JSON.parse(localStorage.getItem('rb_sync_notes'))||[];}catch(e){return[];}};
+const store=createStore(fb,db,{
+  onStatus(s){
+    syncState=s;const p=$('syncPill');
+    p.className=s.error?'err':!s.online?'off':s.pending?'wait':'';
+    p.textContent=s.error?'⚠️ مشكلة في المزامنة ('+s.pending+')':!s.online?'📴 من غير نت'+(s.pending?' • '+s.pending+' مستنية':''):s.pending?'🔄 بيتزامن '+s.pending:'✅ متزامن';
+    if(hadPending&&!s.pending)toast('✅ كل التعديلات اترفعت');
+    hadPending=s.pending>0;
+  },
+  onNotice(n){
+    const msg=n.type==='renumber'
+      ?NAMES[n.coll]+' رقم '+n.oldKey+' بقى رقمه '+n.newKey+' لأن الرقم القديم اتسجل من جهاز تاني'
+      :NAMES[n.coll]+' رقم '+n.oldKey+' اتمسح من جهاز تاني، فالتعديل عليه ماترفعش';
+    localStorage.setItem('rb_sync_notes',JSON.stringify([msg,...notices()].slice(0,20)));
+    alert('تنبيه مزامنة:\n'+msg);
+  }
+});
+const {ref,set,get,onValue,remove}=store;
+$('syncPill').addEventListener('click',()=>{
+  const s=syncState;
+  alert((s.online?'🟢 متصل بالنت':'📴 من غير نت')+'\nتعديلات مستنية الرفع: '+s.pending+(s.ready?'\nالبيانات متحفظة على الجهاز':'\nلسه ماحملتش البيانات على الجهاز، افتح الموقع بالنت مرة')+(s.error?'\nآخر خطأ: '+s.error:'')+(notices().length?'\n\nآخر التنبيهات:\n- '+notices().slice(0,5).join('\n- '):''));
+  store.flush();
+});
 function toast(m){const t=$('toast');t.textContent=m;t.className='toast show';setTimeout(()=>t.className='toast',2900);}
 function safeA(s){return(s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,"&#39;").replace(/"/g,'&quot;');}
 function fmtMoney(n){n=parseFloat(n)||0;return n.toLocaleString('ar-EG',{maximumFractionDigits:2});}
@@ -818,6 +888,7 @@ document.querySelectorAll('.subnav').forEach(nav=>{
 /* ===== تسجيل الدخول ===== */
 $('sLoginBtn').addEventListener('click',()=>{const ls=$('loginSection');ls.style.display=ls.style.display==='none'?'block':'none';});
 $('sNext1').addEventListener('click',async()=>{
+  if(!store.isOnline()&&!navigator.onLine){toast('📴 إنشاء الحساب محتاج نت');return;}
   const nm=$('sName').value.trim(),code=$('sPersonalCode').value.trim();
   if(!nm){toast('⚠️ اكتب الاسم!');return;}
   if(!code||code.length<4){toast('⚠️ اختر كود 4 أحرف على الأقل!');return;}
@@ -830,6 +901,7 @@ $('sNext1').addEventListener('click',async()=>{
   $('setupScreen').style.cssText='display:none!important';init();toast('✅ أهلاً بيك في رزق البنات يا '+uname);
 });
 $('doLogin').addEventListener('click',async()=>{
+  if(!navigator.onLine){toast('📴 أول دخول محتاج نت');return;}
   const nm=$('loginName').value.trim(),code=$('loginCode').value.trim();
   const errEl=$('loginErr');errEl.style.display='none';
   if(!nm||!code){errEl.textContent='⚠️ اكتب الاسم والكود!';errEl.style.display='block';return;}
@@ -865,6 +937,7 @@ async function requestNotifPermission(){
     if(token)set(ref(db,'rb_users/'+uid+'/fcmToken'),token);
   }catch(e){console.log('FCM error:',e);}
 }
+navigator.storage?.persist?.();
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').then(async reg=>{
     try{
@@ -1069,7 +1142,7 @@ async function adjustStock(items,sign){
   (items||[]).forEach(it=>{agg[it.itemCode]=(agg[it.itemCode]||0)+(parseFloat(it.qty)||0);});
   for(const code of Object.keys(agg)){
     if(!itemsCacheGlobal[code])continue;
-    await runTransaction(ref(db,'rb_items/'+code+'/qty'),v=>(parseFloat(v)||0)+sign*agg[code]);
+    await store.incQty(code,sign*agg[code]);
   }
 }
 async function propagateField(path,cache,matchField,code,targetField,value){
@@ -1112,11 +1185,11 @@ $('formSave').addEventListener('click',async()=>{
   const merged={...(item||{}),...obj};
   btn.disabled=true;btn.textContent='⏳ جاري الحفظ...';
   try{
+    api.goto(keyStr);
     await set(ref(db,F.path+'/'+keyStr),merged);
     if(F.after)await F.after(merged,item);
-    api.goto(keyStr);
     closeForm();
-    toast(editing?'✅ تم حفظ التعديل':'✅ تمت الإضافة');
+    toast(!store.isOnline()?'📴 اتحفظ على الجهاز وهيترفع لما النت يرجع':editing?'✅ تم حفظ التعديل':'✅ تمت الإضافة');
   }catch(e){
     console.error(e);formError('حصل خطأ في الحفظ: '+e.message);
   }finally{btn.disabled=false;btn.textContent='حفظ ✅';}
@@ -1925,6 +1998,8 @@ $('doImport').addEventListener('click',async()=>{
   const f=$('importFile').files[0];
   const statusEl=$('importStatus');
   if(!f){toast('⚠️ اختر الملف الأول!');return;}
+  if(!store.isOnline()){toast('📴 الاستيراد محتاج نت');return;}
+  if(store.pending()){toast('⚠️ استنى التعديلات المستنية تترفع الأول');store.flush();return;}
   if(!confirm('⚠️ الاستيراد هيمسح كل البيانات الحالية (بما فيها اللي ضفته أو عدلته من الموقع) ويحط مكانها بيانات الملف.\nتكمل؟'))return;
   statusEl.textContent='⏳ جاري القراءة...';
   try{
@@ -2126,22 +2201,22 @@ $('doImport').addEventListener('click',async()=>{
       'rb_warehouses','rb_treasury_info','rb_cash_receipts','rb_cash_payments',
       'rb_installment_collections','rb_installment_payments','rb_transfer_vouchers','rb_basic_info'
     ];
-    for(const p of dataPaths){await remove(ref(db,p));}
+    for(const p of dataPaths){await fb.remove(fb.ref(db,p));}
 
     statusEl.textContent='⏳ جاري الرفع لقاعدة البيانات...';
-    await set(ref(db,'rb_customers'),customersObj);
-    await set(ref(db,'rb_suppliers'),suppliersObj);
-    await set(ref(db,'rb_items'),itemsObj);
-    await set(ref(db,'rb_sales_invoices'),salesObj);
-    await set(ref(db,'rb_purchase_invoices'),purchObj);
-    await set(ref(db,'rb_warehouses'),warehousesObj);
-    await set(ref(db,'rb_treasury_info'),treasuryInfo);
-    await set(ref(db,'rb_cash_receipts'),cashReceiptsObj);
-    await set(ref(db,'rb_cash_payments'),cashPaymentsObj);
-    await set(ref(db,'rb_installment_collections'),instCollObj);
-    await set(ref(db,'rb_installment_payments'),instPayObj);
-    await set(ref(db,'rb_transfer_vouchers'),transferObj);
-    if(basicInfo)await set(ref(db,'rb_basic_info'),basicInfo);
+    await fb.set(fb.ref(db,'rb_customers'),customersObj);
+    await fb.set(fb.ref(db,'rb_suppliers'),suppliersObj);
+    await fb.set(fb.ref(db,'rb_items'),itemsObj);
+    await fb.set(fb.ref(db,'rb_sales_invoices'),salesObj);
+    await fb.set(fb.ref(db,'rb_purchase_invoices'),purchObj);
+    await fb.set(fb.ref(db,'rb_warehouses'),warehousesObj);
+    await fb.set(fb.ref(db,'rb_treasury_info'),treasuryInfo);
+    await fb.set(fb.ref(db,'rb_cash_receipts'),cashReceiptsObj);
+    await fb.set(fb.ref(db,'rb_cash_payments'),cashPaymentsObj);
+    await fb.set(fb.ref(db,'rb_installment_collections'),instCollObj);
+    await fb.set(fb.ref(db,'rb_installment_payments'),instPayObj);
+    await fb.set(fb.ref(db,'rb_transfer_vouchers'),transferObj);
+    if(basicInfo)await fb.set(fb.ref(db,'rb_basic_info'),basicInfo);
 
     // إشعار كل المستخدمين الآخرين إن فيه نسخة بيانات جديدة اتحطت
     const usersSnap=await get(ref(db,'rb_users'));
@@ -2196,6 +2271,7 @@ function refreshDashboard(){
 }
 
 function init(){
+  if(!init.info){init.info=true;onValue(ref(db,'rb_basic_info'),()=>showCompanyInfo());}
   uid=uid||localStorage.getItem('rb_uid')||'';
   uname=uname||localStorage.getItem('rb_name')||'';
   refreshDashboard();listenNotifs();refreshTreasuryBalance();showCompanyInfo();
